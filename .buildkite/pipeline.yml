@@ -15,7 +15,7 @@ steps:
       paths:
         - .cache/pip-backend-tests
     command: |
-      docker run --rm -v "$PWD":/workdir -w /workdir \
+      docker run --rm -v "$$PWD":/workdir -w /workdir \
         -e PIP_CACHE_DIR=/workdir/.cache/pip-backend-tests \
         python:3.12-slim bash -euxo pipefail -c '
           apt-get update -qq && apt-get install -y -qq --no-install-recommends gcc libpq-dev
@@ -34,7 +34,7 @@ steps:
       paths:
         - frontend/node_modules
     command: |
-      docker run --rm -v "$PWD":/workdir -w /workdir/frontend \
+      docker run --rm -v "$$PWD":/workdir -w /workdir/frontend \
         node:20 bash -euxo pipefail -c '
           npm install
           npm run typecheck
@@ -48,7 +48,7 @@ steps:
       paths:
         - frontend/node_modules
     command: |
-      docker run --rm -v "$PWD":/workdir -w /workdir/frontend \
+      docker run --rm -v "$$PWD":/workdir -w /workdir/frontend \
         node:20 bash -euxo pipefail -c '
           npm install
           npm run build
@@ -62,7 +62,7 @@ steps:
       paths:
         - .cache/pip-docs
     command: |
-      docker run --rm -v "$PWD":/workdir -w /workdir \
+      docker run --rm -v "$$PWD":/workdir -w /workdir \
         -e PIP_CACHE_DIR=/workdir/.cache/pip-docs \
         python:3.13-slim bash -euxo pipefail -c '
           pip install --upgrade pip
@@ -79,7 +79,7 @@ steps:
       paths:
         - .cache/pip-backend-format
     command: |
-      docker run --rm -v "$PWD":/workdir -w /workdir \
+      docker run --rm -v "$$PWD":/workdir -w /workdir \
         -e PIP_CACHE_DIR=/workdir/.cache/pip-backend-format \
         python:3.11-slim bash -euxo pipefail -c '
           pip install --upgrade pip
@@ -96,7 +96,7 @@ steps:
       paths:
         - frontend/node_modules
     command: |
-      docker run --rm -v "$PWD":/workdir -w /workdir/frontend \
+      docker run --rm -v "$$PWD":/workdir -w /workdir/frontend \
         node:20 bash -euxo pipefail -c '
           npm install
           npm run format:check
