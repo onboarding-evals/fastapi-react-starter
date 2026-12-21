@@ -15,8 +15,9 @@ steps:
       paths:
         - .cache/pip-backend-tests
     command: |
-      docker run --rm -v "$$PWD":/workdir -w /workdir \
-        -e PIP_CACHE_DIR=/workdir/.cache/pip-backend-tests \
+      docker run --rm -v "$$PWD":/workdir \
+        -v "$$PWD/.cache/pip-backend-tests":/root/.cache/pip \
+        -w /workdir \
         python:3.12-slim bash -euxo pipefail -c '
           apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential libpq-dev
           cd backend
@@ -41,8 +42,9 @@ steps:
       paths:
         - .cache/pip-docs
     command: |
-      docker run --rm -v "$$PWD":/workdir -w /workdir \
-        -e PIP_CACHE_DIR=/workdir/.cache/pip-docs \
+      docker run --rm -v "$$PWD":/workdir \
+        -v "$$PWD/.cache/pip-docs":/root/.cache/pip \
+        -w /workdir \
         python:3.13-slim bash -euxo pipefail -c '
           pip install --upgrade pip
           pip install -r docs/requirements.txt
@@ -58,8 +60,9 @@ steps:
       paths:
         - .cache/pip-backend-format
     command: |
-      docker run --rm -v "$$PWD":/workdir -w /workdir \
-        -e PIP_CACHE_DIR=/workdir/.cache/pip-backend-format \
+      docker run --rm -v "$$PWD":/workdir \
+        -v "$$PWD/.cache/pip-backend-format":/root/.cache/pip \
+        -w /workdir \
         python:3.11-slim bash -euxo pipefail -c '
           pip install --upgrade pip
           pip install black==25.1.0
