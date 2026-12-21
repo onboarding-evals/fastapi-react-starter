@@ -1,0 +1,103 @@
+# Buildkite pipeline for fastapi-react-starter.
+# Each step pins the language version the project's GitHub Actions use and runs
+# inside an official Docker image so it does not depend on what the agent has
+# preinstalled. Dependency downloads are cached via the cluster's cache registry.
+agents:
+  queue: linux-small
+
+steps:
+  # ---- Rank 1: tests (need only the code; sqlite via TEST_DATABASE_URL default) ----
+  - label: ":pytest: backend tests"
+    key: backend-tests
+    timeout_in_minutes: 20
+    cache:
+      name: pip-backend-tests
+      paths:
+        - .cache/pip-backend-tests
+    command: |
+      docker run --rm -v "$PWD":/workdir -w /workdir \
+        -e PIP_CACHE_DIR=/workdir/.cache/pip-backend-tests \
+        python:3.12-slim bash -euxo pipefail -c '
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends gcc libpq-dev
+          cd backend
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pytest -q
+        '
+
+  # ---- Rank 2: build + type check ----
+  - label: ":typescript: frontend type check"
+    key: frontend-typecheck
+    timeout_in_minutes: 15
+    cache:
+      name: node-modules-typecheck
+      paths:
+        - frontend/node_modules
+    command: |
+      docker run --rm -v "$PWD":/workdir -w /workdir/frontend \
+        node:20 bash -euxo pipefail -c '
+          npm install
+          npm run typecheck
+        '
+
+  - label: ":vite: frontend build"
+    key: frontend-build
+    timeout_in_minutes: 15
+    cache:
+      name: node-modules-build
+      paths:
+        - frontend/node_modules
+    command: |
+      docker run --rm -v "$PWD":/workdir -w /workdir/frontend \
+        node:20 bash -euxo pipefail -c '
+          npm install
+          npm run build
+        '
+
+  - label: ":book: docs build"
+    key: docs-build
+    timeout_in_minutes: 15
+    cache:
+      name: pip-docs
+      paths:
+        - .cache/pip-docs
+    command: |
+      docker run --rm -v "$PWD":/workdir -w /workdir \
+        -e PIP_CACHE_DIR=/workdir/.cache/pip-docs \
+        python:3.13-slim bash -euxo pipefail -c '
+          pip install --upgrade pip
+          pip install -r docs/requirements.txt
+          mkdocs build --strict
+        '
+
+  # ---- Rank 3: lint / formatting ----
+  - label: ":python-black: backend format (black)"
+    key: backend-format
+    timeout_in_minutes: 15
+    cache:
+      name: pip-backend-format
+      paths:
+        - .cache/pip-backend-format
+    command: |
+      docker run --rm -v "$PWD":/workdir -w /workdir \
+        -e PIP_CACHE_DIR=/workdir/.cache/pip-backend-format \
+        python:3.11-slim bash -euxo pipefail -c '
+          pip install --upgrade pip
+          pip install black==25.1.0
+          cd backend
+          black --check app/
+        '
+
+  - label: ":prettier: frontend format (prettier)"
+    key: frontend-format
+    timeout_in_minutes: 15
+    cache:
+      name: node-modules-format
+      paths:
+        - frontend/node_modules
+    command: |
+      docker run --rm -v "$PWD":/workdir -w /workdir/frontend \
+        node:20 bash -euxo pipefail -c '
+          npm install
+          npm run format:check
+        '
