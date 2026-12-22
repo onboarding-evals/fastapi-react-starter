@@ -30,24 +30,14 @@ agents:
 steps:
   - label: ":python: Backend lint — black --check app/"
     key: "backend-lint"
-    command: |
-      set -euo pipefail
-      cd backend
-      python -m pip install --upgrade pip
-      pip install -r requirements.txt
-      black --check app/
+    command: "cd backend && python -m pip install --upgrade pip && pip install -r requirements.txt && black --check app/"
     plugins:
       - docker#v5.12.0:
           image: "python:3.12"
 
   - label: ":pytest: Backend tests — pytest -q"
     key: "backend-tests"
-    command: |
-      set -euo pipefail
-      cd backend
-      python -m pip install --upgrade pip
-      pip install -r requirements.txt
-      pytest -q
+    command: "cd backend && python -m pip install --upgrade pip && pip install -r requirements.txt && pytest -q"
     plugins:
       - docker#v5.12.0:
           image: "python:3.12"
