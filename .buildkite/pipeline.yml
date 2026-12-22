@@ -1,0 +1,16 @@
+steps:
+  - label: ":mag: probe environment"
+    key: "probe"
+    command: |
+      set -x
+      whoami || true
+      uname -a || true
+      cat /etc/os-release || true
+      python3 --version || echo "NO python3"
+      python --version || echo "NO python"
+      node --version || echo "NO node"
+      npm --version || echo "NO npm"
+      docker --version || echo "NO docker"
+      git --version || true
+    agents:
+      queue: "linux-small"
