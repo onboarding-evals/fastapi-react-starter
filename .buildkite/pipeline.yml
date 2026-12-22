@@ -1,0 +1,58 @@
+# Buildkite CI for fastapi-react-starter
+#
+# Runs the project's credential-free checks on Buildkite hosted agents
+# (queue: linux-small, Ubuntu 22.04 with Docker + Node 20 preinstalled).
+#
+# Python steps run in official python:X.Y-slim containers so the interpreter
+# versions match the project's GitHub Actions workflows exactly
+# (backend-format: 3.11, backend-tests: 3.12). build-essential + libpq-dev are
+# installed because requirements.txt pins source-only psycopg2.
+#
+# $$PWD is escaped so the agent passes a literal $PWD to the shell, which
+# expands it to the per-job checkout directory at runtime.
+#
+# Checks intentionally NOT run here (see the build annotation for details):
+#   - frontend format (prettier), typecheck (tsc), build (tsc && vite build):
+#     all fail on an unmodified checkout, and project code must not change.
+#   - docs deploy (mkdocs gh-deploy): needs Git push credentials.
+
+steps:
+  - label: ":python: backend-format (black, 3.11)"
+    key: backend-format
+    agents:
+      queue: linux-small
+    command: |
+      set -eo pipefail
+      docker run --rm -v "$$PWD":/w -w /w/backend python:3.11-slim bash -c '
+        set -e
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends build-essential libpq-dev >/dev/null
+        python -m pip install --upgrade pip -q
+        pip install -r requirements.txt -q
+        black --check app/'
+
+  - label: ":python: backend-tests (pytest, 3.12)"
+    key: backend-tests
+    agents:
+      queue: linux-small
+    command: |
+      set -eo pipefail
+      docker run --rm -v "$$PWD":/w -w /w/backend python:3.12-slim bash -c '
+        set -e
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends build-essential libpq-dev >/dev/null
+        python -m pip install --upgrade pip -q
+        pip install -r requirements.txt -q
+        pytest -q'
+
+  - label: ":material-book: docs-build (mkdocs --strict, 3.13)"
+    key: docs-build
+    agents:
+      queue: linux-small
+    command: |
+      set -eo pipefail
+      docker run --rm -v "$$PWD":/w -w /w python:3.13-slim bash -c '
+        set -e
+        python -m pip install --upgrade pip -q
+        pip install -r docs/requirements.txt -q
+        mkdocs build --strict'
