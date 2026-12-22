@@ -1,16 +1,53 @@
+# Buildkite CI for fastapi-react-starter
+#
+# This pipeline runs the project's existing pull-request checks that can pass
+# for real against the committed code, with no credentials and no changes to
+# application code or tests.
+#
+# RUNS (see .github/workflows/backend-tests.yml and ci.yml):
+#   - Backend lint:  black --check app/   (GitHub Actions job: backend-format)
+#   - Backend tests: pytest -q            (GitHub Actions job: backend-tests)
+#
+# Both run inside the official python:3.12 image (matches backend-tests.yml).
+# The project's tests use sqlite by default (backend/tests/conftest.py sets
+# ENVIRONMENT=testing and app config defaults TEST_DATABASE_URL to sqlite), so
+# no database credentials are required.
+#
+# NOT RUN (cannot pass without editing project source, which is out of scope):
+#   - Frontend build (tsc && vite build) and typecheck (tsc --noEmit):
+#       committed TypeScript sources have pre-existing type errors.
+#   - Frontend format check (prettier --check): the repo pins no lockfile, so a
+#       fresh npm install resolves prettier ^3.5.3 to a newer 3.x that reflows
+#       src/components/ui/Button.tsx; the committed file is not that format.
+#   - Frontend lint (ESLint): documented in frontend/README.md but there is no
+#       "lint" script, ESLint config, or ESLint dependency in the project.
+#   - Docs deploy (mkdocs gh-deploy): not a pull-request check (push to main on
+#       docs changes only) and needs GitHub Pages write credentials.
+
+agents:
+  queue: "linux-medium"
+
 steps:
-  - label: ":mag: probe environment"
-    key: "probe"
+  - label: ":python: Backend lint — black --check app/"
+    key: "backend-lint"
     command: |
-      set -x
-      whoami || true
-      uname -a || true
-      cat /etc/os-release || true
-      python3 --version || echo "NO python3"
-      python --version || echo "NO python"
-      node --version || echo "NO node"
-      npm --version || echo "NO npm"
-      docker --version || echo "NO docker"
-      git --version || true
-    agents:
-      queue: "linux-small"
+      set -euo pipefail
+      cd backend
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+      black --check app/
+    plugins:
+      - docker#v5.12.0:
+          image: "python:3.12"
+
+  - label: ":pytest: Backend tests — pytest -q"
+    key: "backend-tests"
+    command: |
+      set -euo pipefail
+      cd backend
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+      pytest -q
+    plugins:
+      - docker#v5.12.0:
+          image: "python:3.12"
