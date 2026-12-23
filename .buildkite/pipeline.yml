@@ -1,0 +1,58 @@
+# Buildkite CI pipeline for fastapi-react-starter
+#
+# Runs the project's credential-free checks that pass on the current code:
+#   - Backend tests        (pytest, on the default SQLite test DB)
+#   - Backend lint/format   (black --check app/)
+#   - Docs build            (mkdocs build --strict)
+#
+# Each step runs inside a pinned official Docker image so the toolchain is
+# deterministic and independent of the host agent image.
+#
+# Checks intentionally NOT run here are documented in the build annotation.
+
+agents:
+  queue: "linux-small"
+
+steps:
+  - label: ":python: backend tests (pytest)"
+    key: "backend-tests"
+    command:
+      - "apt-get update && apt-get install -y --no-install-recommends libpq-dev gcc"
+      - "cd backend"
+      - "pip install --no-cache-dir -r requirements.txt"
+      - "pytest -q"
+    plugins:
+      - docker#v5.12.0:
+          image: "python:3.12-bookworm"
+          workdir: /workdir
+          environment:
+            - "PIP_ROOT_USER_ACTION=ignore"
+            - "PIP_DISABLE_PIP_VERSION_CHECK=1"
+            - "ENVIRONMENT=testing"
+
+  - label: ":python: backend lint (black)"
+    key: "backend-lint"
+    command:
+      - "cd backend"
+      - "pip install --no-cache-dir black==25.1.0"
+      - "black --check app/"
+    plugins:
+      - docker#v5.12.0:
+          image: "python:3.12-bookworm"
+          workdir: /workdir
+          environment:
+            - "PIP_ROOT_USER_ACTION=ignore"
+            - "PIP_DISABLE_PIP_VERSION_CHECK=1"
+
+  - label: ":book: docs build (mkdocs --strict)"
+    key: "docs-build"
+    command:
+      - "pip install --no-cache-dir -r docs/requirements.txt"
+      - "mkdocs build --strict"
+    plugins:
+      - docker#v5.12.0:
+          image: "python:3.12-bookworm"
+          workdir: /workdir
+          environment:
+            - "PIP_ROOT_USER_ACTION=ignore"
+            - "PIP_DISABLE_PIP_VERSION_CHECK=1"
