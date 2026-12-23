@@ -1,0 +1,41 @@
+# Buildkite CI for fastapi-react-starter
+#
+# Runs the project's backend checks that pass on the current codebase without
+# any credentials: the black formatting/lint check and the pytest suite (which
+# runs against SQLite). Steps execute inside pinned official Docker images on
+# Buildkite hosted agents so the toolchain is deterministic.
+#
+# Frontend checks (prettier format:check, tsc typecheck, vite build) are
+# intentionally not run here because they fail on the current code and cannot
+# be fixed without modifying the project. See the build annotation for details.
+
+agents:
+  queue: "linux-medium"
+
+steps:
+  - label: ":python-black: Backend lint (black --check)"
+    key: "backend-lint"
+    command:
+      - "cd backend"
+      - "pip install --no-cache-dir black==25.1.0"
+      - "black --check app/"
+    plugins:
+      - docker#v5.11.0:
+          image: "python:3.11"
+          mount-checkout: true
+          workdir: /workdir
+
+  - label: ":pytest: Backend tests (pytest)"
+    key: "backend-tests"
+    command:
+      - "cd backend"
+      - "apt-get update && apt-get install -y --no-install-recommends libpq-dev"
+      - "pip install --no-cache-dir -r requirements.txt"
+      - "pytest -q"
+    env:
+      ENVIRONMENT: "testing"
+    plugins:
+      - docker#v5.11.0:
+          image: "python:3.12"
+          mount-checkout: true
+          workdir: /workdir
